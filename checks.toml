@@ -519,6 +519,7 @@ title = "Powers on after an outage"
 risk = "medium"
 verify = { manual = "pull AC while running; it must boot unattended" }
 lesson = 15
+verified_on = ["unverified"]
 
 [[checks]]
 id = "HW-007"
