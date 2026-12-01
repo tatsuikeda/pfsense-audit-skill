@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Monthly self-update pul
 
 ## Unreleased
 
+- Monthly self-update 2026-12: pfSense 26.10 has not shipped (versions table still says TBD). New planned check REC-005 and lesson 32 for a half-finished upgrade that still reports up to date. REC-002 and REC-004 notes cover the 2026-11-17 advisories (pfSense-SA-26_23 to SA-26_41, fixed in Plus 26.07.1 and CE 2.9.1, also offered through System Patches) and the System > Update HTTP 500 issue. Lesson 11 feed table re-tested on 2026-12-01. Details in research/2026-12.md.
+
 - New check MON-005 and lesson 31, suggested on r/PFSENSE: a gateway monitor IP that is also a DNS server (General Setup or a DHCP server) gets a host route through that gateway, so DNS to it fails with that WAN. WARN with two or more gateways, INFO with one, PASS when monitor static routes are off.
 
 - Allow lists instead of heuristics, after review bypassed both: the gate rejects any added, changed or removed `checks.toml` line containing `#` (a note writes `\u0023`), replacing the TOML comment tokenizer; feed file names are shown only when they are plain words of up to 15 letters and an extension, otherwise masked.

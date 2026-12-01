@@ -401,6 +401,7 @@ category = "recovery"
 title = "Recommended System Patches applied"
 risk = "medium"
 verify = { config = "installedpackages/patches/autoapply_recommended; report recommended patches that still apply" }
+notes = "The Plus 26.07.1 and CE 2.9.1 release notes (2026-11-17) say their PHP and shell fixes are also offered through the System Patches package for Plus 26.07 and 26.03.1 and CE 2.9.0 and 2.8.1, so a box that cannot be upgraded yet can still take them."
 verified_on = ["ce-2.9.0"]
 
 [[checks]]
@@ -417,7 +418,21 @@ category = "recovery"
 title = "Firewall is up to date"
 risk = "medium"
 verify = { command = "pfSense-upgrade -c" }
+notes = "Advisories pfSense-SA-26_23 to SA-26_41 (announced 2026-11-17, mostly authenticated command execution in the webGUI, plus two OpenVPN ones) affect Plus 26.07 and earlier and CE 2.9.0 and earlier; the Plus 26.07.1 and CE 2.9.1 release notes list the matching fixes, and 26.07.2 and 2.9.2 followed on 2026-11-19. pfSense-upgrade -c compares only the core pfSense package, so a half-finished upgrade still reports up to date (see REC-005 and lesson 32). On some boxes System > Update fails with HTTP 500 and a gettext message that is too long (Redmine 17181, reported with the third-party RESTAPI package) while pfSense-upgrade -c on the console still works."
 verified_on = ["ce-2.9.0"]
+
+[[checks]]
+id = "REC-005"
+category = "recovery"
+title = "Base packages match the installed release"
+risk = "medium"
+why = "A half-finished upgrade leaves pfSense-system and PHP on the old release while the update check reports up to date."
+verify = { command = "pkg-static query '%n %v' pfSense pfSense-system shows the same version, and pkg-static upgrade -n lists nothing" }
+fix = "Boot environment and off-box backup first, then finish the upgrade with pkg-static upgrade (on Plus, in a cloned boot environment booted once with bectl activate -t), reboot and re-check"
+impact = "reboot"
+lesson = 32
+verified_on = ["unverified"]
+planned = true
 
 [[checks]]
 id = "MON-001"

@@ -76,15 +76,15 @@ Each lesson below came from a real deployment: a small-office pfSense build with
 - **Fix:** enable TLD. Note that deeper entries (`ad.example.com`) may still be exact-match only.
 - **Seen on:** pfBlockerNG 3.2.17_1
 
-### 11. Many classic feeds are dead or empty (November 2026)
+### 11. Many classic feeds are dead or empty (December 2026)
 | Feed | State |
 |---|---|
-| Spamhaus eDROP | Empty; merged into DROP in 2024 |
-| abuse.ch URLhaus and ThreatFox hostfiles | HTTP 410 Gone |
-| abuse.ch Feodo recommended | A single entry, not updated for months |
-| Disconnect.me tracking and malware | Not updated since 2015 to 2020 |
-| hagezi legacy `domains/*.txt` | 404; use `wildcard/*-onlydomains.txt` |
-| Several GitHub hosts lists (BlockWindows, Spam404, notracking) | Archived or years stale |
+| Spamhaus eDROP | Empty; merged into DROP in 2024 (2026-12-01: HTTP 200, header only, no entries; DROP itself has 1,756 entries) |
+| abuse.ch URLhaus and ThreatFox hostfiles | HTTP 410 Gone (re-tested 2026-12-01) |
+| abuse.ch Feodo recommended | Empty: HTTP 200 with a header and no entries, Last-Modified 2026-06-30 (re-tested 2026-12-01) |
+| Disconnect.me tracking and malware | Not updated since 2015 to 2020 (not re-tested on 2026-12-01: shared hosting) |
+| hagezi legacy `domains/*.txt` | 404; use `wildcard/*-onlydomains.txt` (2026-12-01: `domains/pro.txt` 404, `wildcard/pro-onlydomains.txt` 200 with 225,273 entries, repository updated the same day) |
+| Several GitHub hosts lists (BlockWindows, Spam404, notracking) | Archived or years stale (2026-12-01: BlockWindows last commit 2015-12-13, Spam404 last commit 2018-04-15, notracking archived since 2023-06-26; all still answer HTTP 200) |
 
 The monthly self-update re-tests feeds and updates this table.
 
@@ -197,3 +197,10 @@ The monthly self-update re-tests feeds and updates this table.
 - **Detect:** an address in `system/dnsserver` or a DHCP server's DNS servers equals a `gateways/gateway_item` monitor, unless monitor static routes are turned off. `netstat -rn` shows it as a `UGHS` host route through the monitored gateway.
 - **Fix:** monitor an address you do not use for DNS (for example monitor 1.1.1.1 and resolve with 1.1.1.3 and 1.0.0.3, or monitor 9.9.9.10 and resolve with 9.9.9.9), and use a different monitor IP on each WAN.
 - **Source:** suggested by a reader on r/PFSENSE. The host route is in `setup_gateways_monitor()` in `gwlb.inc` and was seen on a live CE 2.9.0 box; on a single-WAN box the overlap has no effect yet, so the check reports INFO there.
+
+### 32. A half-finished upgrade still says "up to date"
+- **You see:** `/etc/version` and the dashboard show the new release and System > Update says the system is up to date, yet odd errors appear, for example a PHP crash report from a helper script such as `kea2unbound` on every DHCP lease.
+- **Really:** the upgrade replaced the core `pfSense` package and the kernel but left other base packages, such as `pfSense-system` and PHP, at the old release. The update check compares only the core `pfSense` package, so it never offers to finish the job.
+- **Detect:** `pkg-static query '%n %v' pfSense pfSense-system` shows two different versions, or `pkg-static upgrade -n` lists pending upgrades on a box that reports up to date.
+- **Fix:** take a boot environment and an off-box config backup first. Then finish the upgrade with `pkg-static upgrade` (on Plus, the cleanest way is in a cloned boot environment that you boot once with `bectl activate -t`), reboot, and confirm `pkg-static upgrade -n` has nothing left. Netgate forum staff also suggest saving the branch again under System > Update > Update Settings before retrying.
+- **Seen on:** Plus 26.03.1 (a box that sat half upgraded from 25.11.1 for months, found and fixed 2026-11-26). The same pattern is reported on the Netgate forum for CE 2.8.1 to 2.9.x upgrades.
