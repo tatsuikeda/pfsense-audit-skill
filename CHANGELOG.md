@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Monthly self-update pul
 
 ## Unreleased
 
+- New check PFB-011 and lesson 35, from a field case: StopForumSpam listed a shared Vercel address, and a Deny Both group blocked a legitimate site for LAN clients. WARN when a known inbound abuse feed sits in a group that blocks outbound. The lesson also covers suppressions that come back until the IP lists are reloaded. PFB-010 is now confirmed on CE 2.9.2.
+
 - New check PFB-010 and lessons 33 and 34, from a field incident on Plus 26.03.1: selecting every server in pfBlockerNG's DoH list also blocks the six iCloud Private Relay hosts, and Safari on Apple devices with Private Relay on stops loading pages until the user turns it off for the network. WARN when DoH blocking is on and any of the six are listed. Lesson 34 and a SKILL.md rule: never put a time limit on a pfBlockerNG update or Unbound restart; start it detached and poll.
 
 - New check MON-005 and lesson 31, suggested on r/PFSENSE: a gateway monitor IP that is also a DNS server (General Setup or a DHCP server) gets a host route through that gateway, so DNS to it fails with that WAN. WARN with two or more gateways, INFO with one, PASS when monitor static routes are off.

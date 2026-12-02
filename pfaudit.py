@@ -1104,6 +1104,36 @@ def _(ctx):
     return Result("PASS", "DoH blocking on; iCloud Private Relay left alone (its users skip DNSBL)")
 
 
+# Feeds of addresses that abused someone's server (spam sign-ups, brute force).
+# Useful against inbound traffic; shared hosting and CDN addresses land on them too.
+INBOUND_ABUSE_FEEDS = {"stopforumspam.com": "StopForumSpam", "blocklist.de": "blocklist.de", "myip.ms": "myip.ms"}
+
+
+@check("PFB-011")
+def _(ctx):
+    lists = ctx.all("installedpackages/pfblockernglistsv4/config")
+    if not any(c.findtext("row/url") for c in lists):
+        return Result("SKIP", "No pfBlockerNG IPv4 lists")
+    hits = []
+    for c in lists:
+        if (c.findtext("action") or "") not in ("Deny_Both", "Deny_Outbound"):
+            continue
+        names = set()
+        for r in c.findall("row"):
+            if (r.findtext("state") or "") == "Disabled":
+                continue
+            try:
+                host = (urlsplit((r.findtext("url") or "").strip()).hostname or "").lower()
+            except ValueError:
+                continue
+            names |= {n for d, n in INBOUND_ABUSE_FEEDS.items() if host == d or host.endswith("." + d)}
+        if names:
+            hits.append(f"{val(c.findtext('aliasname') or '?')} ({', '.join(sorted(names))})")
+    if hits:
+        return Result("WARN", "Inbound abuse lists also block outbound traffic, so sites on shared hosting addresses can fail: " + "; ".join(hits) + " (lesson 35)")
+    return Result("PASS", "No known inbound abuse list blocks outbound traffic")
+
+
 @check("MON-003")
 def _(ctx):
     v = ctx.get("notifications/certexpire/enable")
