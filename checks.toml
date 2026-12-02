@@ -387,6 +387,19 @@ impact = "a forced update reloads Unbound and the firewall rules"
 verified_on = ["ce-2.9.0"]
 
 [[checks]]
+id = "PFB-010"
+category = "pfblockerng"
+title = "DoH blocking leaves iCloud Private Relay alone, or users know"
+risk = "medium"
+why = "Selecting every DoH server also blocks the six iCloud Private Relay hosts; Apple devices with Private Relay on then fail in Safari until the user turns it off for the network."
+verify = { config = "installedpackages/pfblockerngsafesearch/safesearch_doh is Enable and safesearch_doh_list contains none of mask.icloud.com, mask-h2.icloud.com, mask-api.icloud.com, mask-t.apple-dns.net, mask.apple-dns.net, mask-api.fe.apple-dns.net" }
+fix = "Firewall > pfBlockerNG > DNSBL > DNSBL SafeSearch: deselect the six Apple iCloud Private Relay entries (keep Apple doh.dns.apple.com) and save, then run Update; or keep them on purpose and tell Apple users to turn Private Relay off for this network"
+impact = "the pfBlockerNG update reloads Unbound (a few seconds without DNS); never put a time limit on it (lesson 34)"
+lesson = 33
+verified_on = ["unverified"]
+notes = "Blocking Private Relay is Apple's documented way for a network that must filter all traffic to refuse it: devices alert the user to turn Private Relay off for the network or pick another one. Leaving it alone means Private Relay users skip DNSBL in Safari. Either is a valid choice; the WARN is for blocking it without telling anyone."
+
+[[checks]]
 id = "REC-001"
 category = "recovery"
 title = "AutoConfigBackup is uploading"

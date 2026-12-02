@@ -197,3 +197,17 @@ The monthly self-update re-tests feeds and updates this table.
 - **Detect:** an address in `system/dnsserver` or a DHCP server's DNS servers equals a `gateways/gateway_item` monitor, unless monitor static routes are turned off. `netstat -rn` shows it as a `UGHS` host route through the monitored gateway.
 - **Fix:** monitor an address you do not use for DNS (for example monitor 1.1.1.1 and resolve with 1.1.1.3 and 1.0.0.3, or monitor 9.9.9.10 and resolve with 9.9.9.9), and use a different monitor IP on each WAN.
 - **Source:** suggested by a reader on r/PFSENSE. The host route is in `setup_gateways_monitor()` in `gwlb.inc` and was seen on a live CE 2.9.0 box; on a single-WAN box the overlap has no effect yet, so the check reports INFO there.
+
+### 33. Blocking every DoH server also blocks iCloud Private Relay
+- **You see:** the day after DoH blocking is turned on, Mac users report "Safari can't find the server" for every site while Chrome on the same Mac works. Restarting the Mac does not help.
+- **Really:** pfBlockerNG's DoH list (DNSBL SafeSearch) includes six entries labelled "Apple iCloud Private Relay": `mask.icloud.com`, `mask-h2.icloud.com`, `mask-api.icloud.com`, `mask-t.apple-dns.net`, `mask.apple-dns.net` and `mask-api.fe.apple-dns.net`. Selecting the whole list makes them answer NXDOMAIN. Apple documents that answer as the way a network refuses Private Relay: the device alerts the user to turn Private Relay off for that network or choose another one. Until the user does, Safari (which Private Relay carries) cannot load pages; Chrome does not use Private Relay and keeps working.
+- **Detect:** `safesearch_doh` is `Enable` and `safesearch_doh_list` contains any of the six hosts. In Python mode the blocked lookups show in `/var/log/pfblockerng/dns_reply.log`, not in `dnsbl.log`.
+- **Fix:** decide on purpose. To let Private Relay work, deselect the six entries (Apple's own DoH server, `doh.dns.apple.com`, can stay blocked), save, and run a pfBlockerNG update; Safari users with Private Relay on then skip DNSBL. To keep it blocked, tell Apple users before the change to turn Private Relay off for this network in its Wi-Fi settings. Either way, quitting and reopening Safari clears its cached failures.
+- **Seen on:** Plus 26.03.1 with pfBlockerNG-devel, 2026-12-01. Apple's network guidance names `mask.icloud.com` and `mask-h2.icloud.com` and says to answer NXDOMAIN or "no error no answer" rather than time out.
+
+### 34. A time limit on an Unbound restart takes DNS down
+- **You see:** a pfBlockerNG update or Unbound restart started over SSH under `timeout` (or a tool's command time limit) ends early, and every client loses DNS.
+- **Really:** on a box with large DNSBL lists, Unbound takes a while to stop and reload them. Killing the restart partway leaves Unbound stopped, and nothing starts it again until someone does.
+- **Detect:** `pgrep -x unbound` returns nothing and `drill example.com @127.0.0.1` times out.
+- **Fix:** start the update or restart detached, for example `daemon -f -o /tmp/unbound-restart.log php -r 'require_once("config.inc"); require_once("services.inc"); require_once("unbound.inc"); services_unbound_configure();'`, then poll `drill example.com @127.0.0.1` until it answers. Do not wrap it in `timeout`. If DNS is already down, the same detached start brings it back.
+- **Seen on:** Plus 26.03.1, 2026-12-01: two time-limited attempts left a full office without DNS for about seven minutes; started detached, Unbound answered within seconds.

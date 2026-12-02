@@ -137,6 +137,10 @@
 				<pfb_tld>off</pfb_tld>
 			</config>
 		</pfblockerngdnsblsettings>
+		<pfblockerngsafesearch>
+			<safesearch_doh>Enable</safesearch_doh>
+			<safesearch_doh_list>dns.google,doh.dns.apple.com,mask.icloud.com,mask-h2.icloud.com,mask-api.icloud.com,mask-t.apple-dns.net,mask.apple-dns.net,mask-api.fe.apple-dns.net</safesearch_doh_list>
+		</pfblockerngsafesearch>
 		<pfblockerngipsettings>
 			<config>
 				<killstates>off</killstates>

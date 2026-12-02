@@ -1086,6 +1086,24 @@ def _(ctx):
     return Result("PASS", f"Update job present, all {total} lists updated in the last 48 h")
 
 
+# The six entries pfBlockerNG's DoH list labels "Apple iCloud Private Relay".
+# Apple's own DoH server (doh.dns.apple.com) is not one of them.
+PRIVATE_RELAY_HOSTS = ("mask.icloud.com", "mask-h2.icloud.com", "mask-api.icloud.com",
+                       "mask-t.apple-dns.net", "mask.apple-dns.net", "mask-api.fe.apple-dns.net")
+
+
+@check("PFB-010")
+def _(ctx):
+    ss = "installedpackages/pfblockerngsafesearch"
+    if not pfb_installed(ctx) or ctx.get(f"{ss}/safesearch_doh") != "Enable":
+        return Result("SKIP", "DoH server blocking not enabled")
+    listed = {h.strip().lower() for h in (ctx.get(f"{ss}/safesearch_doh_list") or "").split(",")}
+    relay = [h for h in PRIVATE_RELAY_HOSTS if h in listed]
+    if relay:
+        return Result("WARN", f"DoH blocking includes {len(relay)} iCloud Private Relay hosts; Safari on Macs and iPhones with Private Relay on stops loading pages until the user turns Private Relay off for this network (lesson 33)")
+    return Result("PASS", "DoH blocking on; iCloud Private Relay left alone (its users skip DNSBL)")
+
+
 @check("MON-003")
 def _(ctx):
     v = ctx.get("notifications/certexpire/enable")
