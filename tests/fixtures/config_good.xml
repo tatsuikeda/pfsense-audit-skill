@@ -196,6 +196,10 @@
 				<pfb_control>on</pfb_control>
 			</config>
 		</pfblockerngdnsblsettings>
+		<pfblockerngsafesearch>
+			<safesearch_doh>Enable</safesearch_doh>
+			<safesearch_doh_list>use-application-dns.net,dns.google,doh.dns.apple.com</safesearch_doh_list>
+		</pfblockerngsafesearch>
 		<pfblockerngipsettings>
 			<config>
 				<killstates>on</killstates>
