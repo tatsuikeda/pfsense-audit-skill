@@ -137,6 +137,16 @@
 				<pfb_tld>off</pfb_tld>
 			</config>
 		</pfblockerngdnsblsettings>
+		<pfblockernglistsv4>
+			<config>
+				<aliasname>everything</aliasname>
+				<action>Deny_Both</action>
+				<row>
+					<state>Enabled</state>
+					<url>https://www.stopforumspam.com/downloads/bannedips.zip</url>
+				</row>
+			</config>
+		</pfblockernglistsv4>
 		<pfblockerngsafesearch>
 			<safesearch_doh>Enable</safesearch_doh>
 			<safesearch_doh_list>dns.google,doh.dns.apple.com,mask.icloud.com,mask-h2.icloud.com,mask-api.icloud.com,mask-t.apple-dns.net,mask.apple-dns.net,mask-api.fe.apple-dns.net</safesearch_doh_list>

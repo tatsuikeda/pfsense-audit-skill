@@ -115,7 +115,7 @@ EXPECT_GOOD = {
     "DNS-001": "PASS", "DNS-002": "PASS", "DNS-003": "PASS", "DNS-004": "INFO", "DNS-005": "PASS", "DNS-006": "PASS",
     "DNS-007": "PASS", "DNS-008": "PASS",
     "PFB-001": "PASS", "PFB-002": "PASS", "PFB-003": "PASS", "PFB-004": "PASS", "PFB-005": "PASS", "PFB-006": "PASS",
-    "PFB-007": "PASS", "PFB-008": "PASS", "PFB-009": "PASS", "PFB-010": "PASS",
+    "PFB-007": "PASS", "PFB-008": "PASS", "PFB-009": "PASS", "PFB-010": "PASS", "PFB-011": "PASS",
     "REC-001": "PASS", "REC-002": "PASS", "REC-003": "PASS", "REC-004": "PASS",
     "MON-001": "PASS", "MON-002": "PASS", "MON-003": "PASS", "MON-004": "PASS", "MON-005": "PASS",
     "HW-001": "PASS", "HW-002": "PASS", "HW-003": "PASS", "HW-004": "PASS", "HW-005": "INFO", "HW-006": "INFO", "HW-007": "SKIP",
@@ -133,7 +133,7 @@ EXPECT_BAD = {
     "DNS-001": "FAIL", "DNS-002": "WARN", "DNS-003": "WARN", "DNS-004": "INFO", "DNS-005": "FAIL", "DNS-006": "WARN",
     "DNS-007": "FAIL", "DNS-008": "WARN",
     "PFB-001": "WARN", "PFB-002": "FAIL", "PFB-003": "WARN", "PFB-004": "WARN", "PFB-005": "WARN", "PFB-006": "INFO",
-    "PFB-007": "INFO", "PFB-008": "FAIL", "PFB-009": "FAIL", "PFB-010": "WARN",
+    "PFB-007": "INFO", "PFB-008": "FAIL", "PFB-009": "FAIL", "PFB-010": "WARN", "PFB-011": "WARN",
     "REC-001": "WARN", "REC-002": "WARN", "REC-003": "INFO", "REC-004": "WARN",
     "MON-001": "WARN", "MON-002": "WARN", "MON-003": "WARN", "MON-004": "WARN", "MON-005": "WARN",
     "HW-001": "WARN", "HW-002": "WARN", "HW-003": "WARN", "HW-004": "FAIL", "HW-005": "INFO", "HW-006": "INFO", "HW-007": "SKIP",
@@ -454,6 +454,21 @@ class PfbTest(unittest.TestCase):
     def test_apple_doh_alone_passes(self):
         ctx = make_ctx(config=[set_text("installedpackages/pfblockerngsafesearch/safesearch_doh_list", "doh.dns.apple.com")])
         self.assertEqual(run("PFB-010", ctx).status, "PASS")
+
+    def test_abuse_feed_inbound_only_passes(self):
+        ctx = make_ctx(variant="bad", config=[set_text("installedpackages/pfblockernglistsv4/config/action", "Deny_Inbound")])
+        self.assertEqual(run("PFB-011", ctx).status, "PASS")
+
+    def test_disabled_abuse_feed_passes(self):
+        ctx = make_ctx(variant="bad", config=[set_text("installedpackages/pfblockernglistsv4/config/row/state", "Disabled")])
+        self.assertEqual(run("PFB-011", ctx).status, "PASS")
+
+    def test_abuse_feed_lookalike_host_passes(self):
+        ctx = make_ctx(variant="bad", config=[set_text("installedpackages/pfblockernglistsv4/config/row/url", "https://notstopforumspam.com/x")])
+        self.assertEqual(run("PFB-011", ctx).status, "PASS")
+
+    def test_no_ip_lists_skips(self):
+        self.assertEqual(run("PFB-011", make_ctx(config=[remove("installedpackages/pfblockernglistsv4")])).status, "SKIP")
 
     def test_vip_not_listening(self):
         r = run("PFB-002", make_ctx(sections={"sockstat": ""}))
