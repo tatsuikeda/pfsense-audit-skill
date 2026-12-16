@@ -274,7 +274,7 @@ id = "DNS-005"
 category = "dns"
 title = "Unbound custom options start with server:"
 risk = "high"
-verify = { config = "base64 decode unbound/custom_options; first directive line is server:" }
+verify = { config = "base64 decode unbound/custom_options; first directive line starts with server:" }
 lesson = 7
 verified_on = ["ce-2.9.0"]
 
@@ -321,7 +321,7 @@ id = "PFB-002"
 category = "pfblockerng"
 title = "DNSBL VIP is configured and listening"
 risk = "high"
-verify = { config = "pfblockerngdnsblsettings/config/0/pfb_dnsvip4 references an existing virtualip/vip", command = "sockstat -4l | grep lighttpd_pfb" }
+verify = { config = "pfblockerngdnsblsettings/config/0/pfb_dnsvip4 references an existing virtualip/vip; before pfBlockerNG 3.2.17, pfb_dnsvip holds the listening address", command = "sockstat -4l | grep lighttpd_pfb" }
 lesson = 9
 verified_on = ["ce-2.9.0"]
 
@@ -442,7 +442,7 @@ id = "REC-004"
 category = "recovery"
 title = "Firewall is up to date"
 risk = "medium"
-verify = { command = "pfSense-upgrade -c" }
+verify = { command = "pfSense-upgrade -c, and no newer stable version line in /usr/local/etc/pfSense/pkg/repos/*.descr" }
 verified_on = ["ce-2.9.0"]
 
 [[checks]]

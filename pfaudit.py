@@ -68,7 +68,10 @@ s smtpfail; date '+%Y %b %d %H:%M:%S'; grep 'Could not send the message' /var/lo
 s end
 """
 
-UPDATES_SCRIPT = 's() { echo "@@$1"; }\ns updates; timeout 120 pfSense-upgrade -c 2>&1 | tail -3\ns end\n'
+UPDATES_SCRIPT = (
+    's() { echo "@@$1"; }\ns updates; timeout 120 pfSense-upgrade -c 2>&1 | tail -3\n'
+    's branches; for f in /usr/local/etc/pfSense/pkg/repos/*.descr; do [ -f "$f" ] && { cat "$f"; echo; }; done\ns end\n'
+)
 
 
 def dhcp_scan_script(lan_if: str, fw_mac: str) -> str:
@@ -728,7 +731,8 @@ def _(ctx):
     lines = [l.strip() for l in txt.splitlines() if l.strip() and not l.strip().startswith("#")]
     if not lines:
         return Result("PASS", "No custom options")
-    if lines[0].lower() == "server:":
+    # pfBlockerNG writes "server:include: <file>" on one line, which Unbound accepts.
+    if lines[0].lower().startswith("server:"):
         return Result("PASS", "Custom options start with server:")
     return Result("FAIL", "Custom options do not start with server:; Unbound breaks when forwarding is enabled")
 
@@ -761,6 +765,19 @@ def pfb_installed(ctx):
     return ctx.has(PFB)
 
 
+def version_tuple(text: str | None) -> tuple[int, ...]:
+    """Leading dotted number of a version as integers, () when there is none: "3.2.0_8" is (3, 2, 0)."""
+    m = re.match(r"\d{1,4}(?:\.\d{1,4})*", (text or "").strip())
+    return tuple(int(p) for p in m.group().split(".")) if m else ()
+
+
+def pfb_version(ctx) -> tuple[int, ...]:
+    for p in ctx.all("installedpackages/package"):
+        if (p.findtext("name") or "").lower().startswith("pfblockerng"):
+            return version_tuple(p.findtext("version"))
+    return ()
+
+
 @check("PFB-001")
 def _(ctx):
     if not pfb_installed(ctx):
@@ -781,7 +798,13 @@ def _(ctx):
     listening = "lighttpd_pfb" in ctx.sec("sockstat") or "lighttpd_p" in ctx.sec("sockstat")
     if vip and listening:
         return Result("PASS", f"DNSBL VIP {tok(vip)} configured and listening")
-    if ctx.get(f"{PFB}/pfb_dnsvip") and not ref:
+    old = ctx.get(f"{PFB}/pfb_dnsvip")
+    if old and not ref and () < pfb_version(ctx) < (3, 2, 17):
+        # Releases before 3.2.17 keep the VIP address itself in pfb_dnsvip.
+        if any("lighttpd_p" in l and f" {old}:" in l for l in ctx.sec("sockstat").splitlines()):
+            return Result("PASS", f"DNSBL VIP {tok(old)} listening (setting used before pfBlockerNG 3.2.17)")
+        return Result("FAIL", "DNSBL VIP missing or not listening")
+    if old and not ref:
         return Result("FAIL", "Old pfb_dnsvip setting is ignored by 3.2.17; DNSBL is effectively off (lesson 9)")
     return Result("FAIL", "DNSBL VIP missing or not listening")
 
@@ -872,6 +895,25 @@ def _(ctx):
     return Result("PASS", f"{n} boot environments") if n > 1 else Result("INFO", "Only the active boot environment; create one before changes")
 
 
+_PRERELEASE = re.compile(r"devel|beta|snapshot|alpha|candidate|\brc\b|experimental", re.I)
+
+
+def newer_branch(installed: str, branches: str) -> str | None:
+    """Newest stable version line of the same edition that is newer than the installed version."""
+    have = version_tuple(installed)
+    best: tuple[int, ...] = ()
+    for line in branches.splitlines():
+        m = re.search(r"\d+(?:\.\d+)+", line)
+        if not m or _PRERELEASE.search(line):
+            continue
+        v = version_tuple(m.group())
+        # CE is 2.x and Plus is year.month, so the first number tells the editions apart.
+        if (v[0] >= 20) == (have[0] >= 20) and v > have[: len(v)] and v > best:
+            best = v
+            found = m.group()
+    return found if best else None
+
+
 @check("REC-004")
 def _(ctx):
     if not getattr(ctx.args, "updates", False):
@@ -879,7 +921,16 @@ def _(ctx):
     u = ctx.sec("updates")
     if not u:
         return Result("WARN", "Update check returned nothing; run pfSense-upgrade -c on the firewall")
-    return Result("PASS", "Up to date") if "up to date" in u.lower() else Result("WARN", u.splitlines()[-1][:120])
+    if "up to date" not in u.lower():
+        return Result("WARN", u.splitlines()[-1][:120])
+    # pfSense-upgrade -c only looks inside the version line (branch) the firewall follows.
+    branches = ctx.sec("branches")
+    if not version_tuple(ctx.version) or not re.search(r"\d+\.\d+", branches):
+        return Result("INFO", "Up to date within the selected version line; could not read which other versions are offered")
+    newer = newer_branch(ctx.version, branches)
+    if newer:
+        return Result("WARN", f"Up to date only within the selected version line; pfSense {newer} is offered under System > Update")
+    return Result("PASS", "Up to date, and no newer version line is offered")
 
 
 @check("MON-001")

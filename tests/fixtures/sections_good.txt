@@ -94,6 +94,9 @@ prefetch: yes
 @@end
 @@updates
 Your system is up to date
+@@branches
+pfSense CE 2.8.1
+pfSense CE 2.9.0
 @@dhcpscan
 @@dhcpscan_rc
 124
