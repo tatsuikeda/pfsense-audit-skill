@@ -425,6 +425,14 @@ class DnsTest(unittest.TestCase):
         txt = base64.b64encode(b"# note\n\nserver:\nverbosity: 1\n").decode()
         self.assertEqual(run("DNS-005", make_ctx(config=[set_text("unbound/custom_options", txt)])).status, "PASS")
 
+    def test_custom_options_server_include_on_one_line(self):
+        import base64
+        for text, want in (("server:include: /var/unbound/pfb_dnsbl.*conf\n", "PASS"),
+                           ("include: /var/unbound/pfb_dnsbl.*conf\nserver:\n", "FAIL"),
+                           ("server-count: 1\n", "FAIL")):
+            enc = base64.b64encode(text.encode()).decode()
+            self.assertEqual(run("DNS-005", make_ctx(config=[set_text("unbound/custom_options", enc)])).status, want, text)
+
     def test_bypass_needs_853_and_53(self):
         self.assertEqual(run("DNS-006", make_ctx(config=[remove("filter/rule")])).status, "WARN")
 
@@ -459,6 +467,27 @@ class PfbTest(unittest.TestCase):
         r = run("PFB-002", make_ctx(sections={"sockstat": ""}))
         self.assertEqual(r.status, "FAIL")
         self.assertIn("not listening", r.detail)
+
+    def test_old_vip_setting_depends_on_the_package_version(self):
+        def ctx(version, listen="198.51.100.250"):
+            def edit(root):
+                cfg = root.find("installedpackages/pfblockerngdnsblsettings/config")
+                for el in cfg.findall("pfb_dnsvip4"):
+                    cfg.remove(el)
+                ET.SubElement(cfg, "pfb_dnsvip").text = "198.51.100.250"
+                for p in root.find("installedpackages").findall("package"):
+                    root.find("installedpackages").remove(p)
+                if version:
+                    p = ET.SubElement(root.find("installedpackages"), "package")
+                    ET.SubElement(p, "name").text = "pfBlockerNG"
+                    ET.SubElement(p, "version").text = version
+            return make_ctx(config=[edit], sections={"sockstat": f"root lighttpd_p 1 4 tcp4 {listen}:443 *:*"})
+        self.assertEqual(run("PFB-002", ctx("3.2.0_8")).status, "PASS")
+        self.assertEqual(run("PFB-002", ctx("3.2.0_8", listen="198.51.100.25")).status, "FAIL")
+        for version in ("3.2.17", "3.2.17_1", "3.3.0", None):
+            r = run("PFB-002", ctx(version))
+            self.assertEqual(r.status, "FAIL", version)
+            self.assertIn("lesson 9", r.detail)
 
     def test_feeds_flag_off_skips(self):
         self.assertEqual(run("PFB-004", make_ctx(args=make_args(feeds=False))).status, "SKIP")
@@ -517,6 +546,23 @@ class RecoveryMonitorHardwareTest(unittest.TestCase):
 
     def test_updates_flag_on_but_empty_warns(self):
         self.assertEqual(run("REC-004", make_ctx(sections={"updates": ""})).status, "WARN")
+
+    def test_up_to_date_only_within_the_selected_version_line(self):
+        def status(version, branches):
+            return run("REC-004", make_ctx(sections={"version": version, "branches": branches}))
+        r = status("2.7.2-RELEASE", "pfSense CE 2.7.2\npfSense CE 2.8.1")
+        self.assertEqual(r.status, "WARN")
+        self.assertIn("2.8.1", r.detail)
+        self.assertIn("2.10.0", status("2.9.2-RELEASE", "pfSense CE 2.9.2\npfSense CE 2.10.0").detail)
+        for version, branches in (("2.8.1-RELEASE", "pfSense CE 2.7.2\npfSense CE 2.8.1"),
+                                  ("2.8.1-RELEASE", "pfSense CE 2.8.1\npfSense CE 2.9.0 BETA"),
+                                  ("2.8.1-RELEASE", "pfSense CE 2.8.1\npfSense Plus 26.03"),
+                                  ("26.03.1-RELEASE", "pfSense Plus 26.03")):
+            self.assertEqual(status(version, branches).status, "PASS", (version, branches))
+        self.assertEqual(status("26.03.1-RELEASE", "pfSense Plus 26.03\npfSense Plus 26.10").status, "WARN")
+
+    def test_unreadable_version_lines_are_not_a_pass(self):
+        self.assertEqual(run("REC-004", make_ctx(sections={"branches": ""})).status, "INFO")
 
     def test_gateway_without_monitor_warns(self):
         self.assertEqual(run("MON-001", make_ctx(config=[remove("gateways/gateway_item/monitor")])).status, "WARN")
