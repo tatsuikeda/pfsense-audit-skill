@@ -396,8 +396,21 @@ verify = { config = "installedpackages/pfblockerngsafesearch/safesearch_doh is E
 fix = "Firewall > pfBlockerNG > DNSBL > DNSBL SafeSearch: deselect the six Apple iCloud Private Relay entries (keep Apple doh.dns.apple.com) and save, then run Update; or keep them on purpose and tell Apple users to turn Private Relay off for this network"
 impact = "the pfBlockerNG update reloads Unbound (a few seconds without DNS); never put a time limit on it (lesson 34)"
 lesson = 33
-verified_on = ["unverified"]
+verified_on = ["ce-2.9.2"]
 notes = "Blocking Private Relay is Apple's documented way for a network that must filter all traffic to refuse it: devices alert the user to turn Private Relay off for the network or pick another one. Leaving it alone means Private Relay users skip DNSBL in Safari. Either is a valid choice; the WARN is for blocking it without telling anyone."
+
+[[checks]]
+id = "PFB-011"
+category = "pfblockerng"
+title = "Inbound abuse lists do not block outbound traffic"
+risk = "low"
+why = "Lists of addresses that attacked or spammed someone also hold shared hosting and CDN addresses; blocking them outbound makes unrelated websites fail."
+verify = { config = "no installedpackages/pfblockernglistsv4/config with action Deny_Both or Deny_Outbound has an enabled StopForumSpam, blocklist.de or myip.ms feed" }
+fix = "Firewall > pfBlockerNG > IP > IPv4: move these feeds to a group with action Deny Inbound. For a single address, add it to the IPv4 Suppression list on the IP tab, then run Update > Reload > IP"
+impact = "the reload rebuilds the IP tables and can take several minutes"
+lesson = 35
+verified_on = ["ce-2.9.2"]
+notes = "A judgement call: some sites accept the false positives. Only three well-known inbound abuse feeds are recognised."
 
 [[checks]]
 id = "REC-001"
