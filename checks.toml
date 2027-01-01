@@ -193,6 +193,7 @@ title = "MFA for VPN logins"
 risk = "medium"
 verify = { config = "openvpn/openvpn-server/*/authmode uses RADIUS or another server with TOTP" }
 verified_on = ["unverified"]
+notes = "pfSense-SA-26_35.openvpn (CVE-2026-111224, announced 2026-11-17) affects CE 2.9.0 and Plus 26.07 and earlier when OpenVPN users come from RADIUS or LDAP: a crafted username on that server can run commands on the firewall. Update before moving VPN logins to an external server, and control who can create usernames there. The local user database is not affected."
 
 [[checks]]
 id = "VPN-006"
@@ -232,6 +233,19 @@ fix = "Allow Compression: Refuse any non-stub compression; Topology: Subnet. Re-
 impact = "restarts OpenVPN, drops tunnels; changing topology needs new client profiles"
 verified_on = ["ce-2.9.0"]
 notes = "Values from openvpn.inc on 2.9.0: no, asym, yes."
+
+[[checks]]
+id = "VPN-010"
+category = "vpn"
+title = "No IPsec tunnels use IKEv1"
+why = "Netgate calls IKEv1 deprecated and says it will be removed from releases within the next year; tunnels still on it then stop working until someone changes them."
+risk = "medium"
+verify = { config = "ipsec/phase1/*/iketype == ikev2 on every enabled entry; ikev1 or an empty value needs migration, and Auto still accepts IKEv1 when responding" }
+fix = "VPN > IPsec > Tunnels > (phase 1) > Key Exchange Version: IKEv2, changed on both ends in the same maintenance window"
+impact = "the tunnel drops until both ends use IKEv2; mobile clients may need new profiles"
+verified_on = ["unverified"]
+planned = true
+notes = "From the CE 2.9.1, CE 2.9.2 and 26.10 release notes, read as search excerpts on 2027-01-01. The iketype key and its empty default (ikev1) come from an old copy of the phase 1 page attached to the pfSense bug tracker. Confirm the key, the stored value for Auto and the empty default on a live box before implementing."
 
 [[checks]]
 id = "DNS-001"
@@ -444,6 +458,7 @@ title = "Firewall is up to date"
 risk = "medium"
 verify = { command = "pfSense-upgrade -c, and no newer stable version line in /usr/local/etc/pfSense/pkg/repos/*.descr" }
 verified_on = ["ce-2.9.0"]
+notes = "As of 2027-01-01, Netgate advisories announced 2026-11-17 (for example pfSense-SA-26_24, 26_35, 26_37 and 26_38) list CE 2.9.0 and Plus 26.07 and earlier as affected. CE 2.9.2 and Plus 26.07.2 (2026-11-19) followed with PHP, nginx and FreeBSD security fixes, so a box still on CE 2.9.0 or Plus 26.07 should be updated."
 
 [[checks]]
 id = "MON-001"
